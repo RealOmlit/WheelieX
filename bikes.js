@@ -1,8 +1,10 @@
 /* bikes.js — E-Ride Life v1.26: real-world lineup. Appended to BIKES, so saved bike numbers don't change.
    Same argument order as B() in game.js, plus a spec line shown in the garage.
    stats s = [Motor Power, Torque, Balance, Boost] on a 1-10 scale, maxMph = real top speed. */
-const kmh=k=>Math.round(k/1.609);
-const B=(n,pr,s,c,a,f,sc,wr,tw,wb,bw,bh,sl,sy,hb,fh,maxMph,kind,spec)=>({n,pr,s,c,a,f,sc,wr,tw,wb,bw,bh,sl,sy,hb,fh,maxMph,kind,spec});
+const kmh=k=>Math.max(1,Math.round(k/1.609));
+const B=(n,pr,s,c,a,f,sc,wr,tw,wb,bw,bh,sl,sy,hb,fh,maxMph,kind,spec)=>Object.freeze({
+  n,pr,s:Object.freeze(s),c,a,f,sc,wr,tw,wb,bw,bh,sl,sy,hb,fh,maxMph,kind,spec
+});
 export const EXTRA_BIKES=[
 /* ---------- e-bikes & e-motos ---------- */
 B("NCM Moscow M3",500,[2,2,8,2],0x1f2937,0x22c55e,0x9aa3ad,0x111111,.31,.06,1.2,.16,.22,.5,.64,.24,0,kmh(25),'bike','250W · 25 km/h · hardtail e-MTB'),
@@ -32,3 +34,14 @@ B("KuKirin G2 Camo",900,[3,3,7,3],0x5b6b3a,0x2f3a1f,0x9aa3af,0x2f3a1f,.14,.07,.8
 B("KuKirin G3",2200,[5,5,7,4],0x1a1c20,0xff7a1a,0x9aa3af,0x111111,.16,.08,.98,.22,.15,.62,0,1,0,40,'scooter','Dual-drive · 65 km/h'),
 B("KuKirin G4 Pro",3000,[7,7,7,6],0x16181c,0xfacc15,0x9aa3af,0x111111,.16,.09,1.01,.25,.16,.6,0,.98,0,44,'scooter','Game-only Pro trim of the G4'),
 B("KuKirin G4 Max",5200,[8,8,6,7],0x101215,0xff7a1a,0x9aa3af,0x111111,.17,.1,1.08,.3,.2,.6,0,1,0,53,'scooter','Dual 1,600W (2,000W each peak) · 86 km/h')];
+Object.freeze(EXTRA_BIKES);
+
+const names=new Set();
+for(const bike of EXTRA_BIKES){
+  if(!bike.n||names.has(bike.n)) throw new Error(`Invalid extra bike name: ${bike.n||'(missing)'}`);
+  if(!Number.isFinite(bike.pr)||bike.pr<0) throw new Error(`Invalid extra bike price: ${bike.n}`);
+  if(!['bike','scooter'].includes(bike.kind)) throw new Error(`Invalid extra bike kind: ${bike.n}`);
+  if(!Number.isFinite(bike.maxMph)||bike.maxMph<=0) throw new Error(`Invalid extra bike speed: ${bike.n}`);
+  if(!Array.isArray(bike.s)||bike.s.length!==4||bike.s.some(v=>!Number.isFinite(v)||v<1||v>10)) throw new Error(`Invalid extra bike stats: ${bike.n}`);
+  names.add(bike.n);
+}
