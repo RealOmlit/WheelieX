@@ -65,7 +65,7 @@ The bank balance readout in the HUD was restyled for a cleaner look.
 
 ## Multiplayer
 
-Enter a rider name before starting. Live riders communicate over an MQTT broker on topic `<room>/s` (`eridelife-ghpages-v1`). Players using the same game link meet in the same room. The client tries the primary public relay first and falls back to alternate public relays if it is unreachable; once a relay has connected it reconnects to that same relay, so riders are not split across brokers. If no relay is available, the game remains playable solo.
+Enter a rider name before starting. Live riders communicate over an MQTT broker on topic `<room>/s` (`eridelife-ghpages-v1`). Players using the same game link meet in the same room. The client tries HiveMQ first, then falls back to EMQX and Eclipse public relays if needed; once a relay has connected it reconnects to that same relay, so riders are not split across brokers. The online indicator appears only after joining the room successfully. If no relay is available, the game remains playable solo.
 
 ## Deploy to GitHub Pages
 

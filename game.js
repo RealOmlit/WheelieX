@@ -548,12 +548,28 @@ function pop(t,col,dur=1450){const d=document.createElement('div');d.className='
 /* ---------- multiplayer ---------- */
 const ROOM='eridelife-ghpages-v1',ID=Math.random().toString(36).slice(2,9),rem=new Map();let cli=null,online=false,networkText='Enter a name to connect',subbed=false;
 /* TLS-only relays: a plain ws:// relay is blocked as mixed content on an HTTPS page. */
-const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://broker-cn.emqx.io:8084/mqtt','wss://broker-us-east-1.emqx.io:8084/mqtt','wss://broker-eu-west-1.emqx.io:8084/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
+const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
 let brokerIdx=0,attemptAt=0,mqttLoading=false;
 const relayHost=u=>u.replace(/^wss?:\/\//,'').split(/[:/]/)[0];
 /* Riders only share a room on the same relay, and public relays can take 20s to hand out a session, so never rotate a working one. */
-const subRoom=c=>{if(subbed||cli!==c)return;subbed=true;c.subscribe(ROOM+'/s',{qos:0},e=>{if(e){subbed=false;networkText='Relay slow · retrying the room';console.error('MQTT subscribe failed:',e.message)}})};
-const attemptRelay=()=>{if(!online){brokerIdx=(brokerIdx+1)%BROKERS.length;connectOnline()}};
+let subscribeTimer=0;
+const clearSubscribeTimer=()=>{if(subscribeTimer){clearTimeout(subscribeTimer);subscribeTimer=0}};
+const subRoom=c=>{
+ if(subbed||cli!==c)return;
+ subbed=true;networkText='Joining rider room…';
+ clearSubscribeTimer();
+ subscribeTimer=setTimeout(()=>{if(cli!==c||online)return;subbed=false;online=false;networkText='Relay slow · switching rider relay…';console.error('MQTT room subscribe timed out');attemptRelay()},12000);
+ c.subscribe(ROOM+'/s',{qos:0},e=>{
+  if(cli!==c)return;
+  clearSubscribeTimer();
+  if(e){subbed=false;online=false;networkText='Relay slow · retrying the room';console.error('MQTT subscribe failed:',e.message);setTimeout(()=>{if(cli===c&&!online)attemptRelay()},1000);return}
+  subbed=true;online=!!c.connected;
+  networkText=online?'Connected to riders':'Reconnecting…';
+  attemptAt=0;
+  if(online)publishNet();
+ })
+};
+const attemptRelay=()=>{if(!online){brokerIdx=(brokerIdx+1)%BROKERS.length;attemptAt=performance.now();connectOnline()}};
 const MQTT_SRC=['https://cdn.jsdelivr.net/npm/mqtt@5.3.4/dist/mqtt.min.js','https://unpkg.com/mqtt@5.3.4/dist/mqtt.min.js','https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.3.4/mqtt.min.js'];
 const mqttWaiters=[];
 const flushMqtt=ok=>{mqttLoading=false;while(mqttWaiters.length)mqttWaiters.shift()(ok)};
@@ -565,13 +581,13 @@ if(typeof mqtt==='undefined'){ensureMqtt(ok=>{if(ok)connectOnline();else{online=
 const url=BROKERS[brokerIdx%BROKERS.length];
 /* Keep exactly one live client: a stale client would keep retrying and fight the new relay. */
 if(cli){try{cli.removeAllListeners();cli.end(true)}catch(e){}cli=null}
-online=false;subbed=false;attemptAt=performance.now();
+clearSubscribeTimer();online=false;subbed=false;attemptAt=performance.now();
 try{const c=cli=mqtt.connect(url,{clientId:'ebl_'+ID,reconnectPeriod:3000,connectTimeout:30000,clean:true,keepalive:30,resubscribe:true});
 networkText='Connecting to '+relayHost(url)+'…';
-c.on('connect',()=>{if(cli!==c)return;c.ready=true;online=true;attemptAt=0;networkText='Connected to riders';subRoom(c)});
-c.on('reconnect',()=>{if(cli!==c)return;networkText='Reconnecting…';subRoom(c)});
-c.on('close',()=>{if(cli!==c)return;online=false;subbed=false;networkText=c.ready?'Reconnecting…':'Connecting to '+relayHost(url)+'…'});
-c.on('offline',()=>{if(cli!==c)return;online=false;subbed=false;networkText='Reconnecting…'});
+c.on('connect',()=>{if(cli!==c)return;c.ready=true;online=false;attemptAt=performance.now();networkText='Connected to relay · joining room…';subRoom(c)});
+c.on('reconnect',()=>{if(cli!==c)return;clearSubscribeTimer();online=false;subbed=false;networkText='Reconnecting…';subRoom(c)});
+c.on('close',()=>{if(cli!==c)return;clearSubscribeTimer();online=false;subbed=false;networkText=c.ready?'Reconnecting…':'Connecting to '+relayHost(url)+'…'});
+c.on('offline',()=>{if(cli!==c)return;clearSubscribeTimer();online=false;subbed=false;networkText='Reconnecting…'});
 c.on('error',e=>{if(cli!==c)return;console.error('MQTT connection failed:',e&&e.message||e);networkText='Relay slow · still connecting…';if(!online&&performance.now()-attemptAt>8000)attemptRelay()});
 c.on('message',(t,m)=>{try{const d=JSON.parse(m.toString());if(d.i===ID||!BIKES[d.b]||typeof d.i!=='string')return;let r=rem.get(d.i);
 if(!r){r={rig:null,b:-1,x:d.x,y:d.y,z:d.z,h:d.h,p:d.p,r:d.r,v:0,col:'#'+(d.c>>>0).toString(16).padStart(6,'0'),ver:d.ver,onFoot:false,px:d.px??d.x,py:d.py??d.y,pz:d.pz??d.z,ph:d.ph??d.h,tx:d.x,ty:d.y,tz:d.z,afp:0,afr:0,fc:0,rc:0,tfc:0,trc:0};r.tag=tag(d.n||'Rider','#fff',verLabel(d.ver),verColor(d.ver));r.walker=buildWalker(d.c);r.walkerTag=tag(d.n||'Rider','#fff');r.walkerTag.position.y=2.15;r.walkerTag.scale.set(2,.5,1);r.walker.g.add(r.walkerTag);r.walker.g.visible=false;scene.add(r.walker.g);r.seen=performance.now();rem.set(d.i,r)}
@@ -580,7 +596,7 @@ Object.assign(r,{tx:d.x,ty:d.y,tz:d.z,th:d.h,tp:d.on?0:d.p,tr:d.on?0:d.r,tv:d.on
 }catch(e){online=false;console.error('MQTT connection failed:',e&&e.message||e);networkText='Offline · retrying…';setTimeout(()=>{if(!online)attemptRelay()},5000)}
 }
 /* Watchdog: a stalled public relay never reports an error, so only give up after 20s without a session. */
-setInterval(()=>{if(!joined)return;if(online){if(!subbed&&cli&&cli.connected)subRoom(cli);return}if(cli&&cli.connected)return;if(attemptAt&&performance.now()-attemptAt>20000){attemptAt=0;attemptRelay()}},1000);
+setInterval(()=>{if(!joined)return;if(cli&&cli.connected){if(!subbed){subRoom(cli);return}if(!online&&attemptAt&&performance.now()-attemptAt>20000){attemptAt=0;attemptRelay()}return}if(attemptAt&&performance.now()-attemptAt>20000){attemptAt=0;attemptRelay()}},1000);
 const nameInput=$('rider-name');
 try{nameInput.value=localStorage.getItem('wheeliex-name')||''}catch(e){}
 $('join-form').addEventListener('submit',e=>{e.preventDefault();riderName=nameInput.value.trim().slice(0,16);
@@ -923,7 +939,7 @@ drawMM();drawWM(Math.min(1,Math.abs(v)/vmax));
 const htx=hCanvas.getContext('2d');htx.fillStyle='#05070c';htx.fillRect(0,0,512,128);htx.fillStyle='#8ff';htx.font='bold 24px monospace';htx.textAlign='center';htx.fillText('MM '+Math.round(Math.abs(v)*(S.units?3.6:2.237)),256,32);htx.fillStyle='#fff';htx.font='bold 22px monospace';htx.fillText('BAT '+Math.round(15+((tt*13)%70))+'%',256,60);htx.fillStyle='#ffd27a';htx.font='bold 22px monospace';htx.fillText(['ECO','DRIVE','SPORT'][(Math.floor(tt*0.5))%3],256,88);hTex.needsUpdate=true;
 if(composer){composer.render()}else{R.render(scene,cam)}}
 /* A timer keeps publishing when requestAnimationFrame is paused (background tab), which is why riders used to vanish. */
-function publishNet(){if(!(cli&&online&&joined))return;try{cli.publish(ROOM+'/s',JSON.stringify({i:ID,n:riderName,ver:VERSION,x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2),h:+h.toFixed(3),p:+p.toFixed(3),r:+roll.toFixed(3),v:+v.toFixed(1),b:S.eq,c:MYC,on:!riding,px:+ox.toFixed(2),py:+oy.toFixed(2),pz:+oz.toFixed(2),ph:+oh.toFixed(3),fp:air?+airFlip.toFixed(3):0,fr:air?+airRoll.toFixed(3):0,fc:+frontSusp.comp.toFixed(3),rc:+rearSusp.comp.toFixed(3),hm:S.helmet}),{qos:0})}catch(e){console.error('MQTT publish failed:',e)}}
+function publishNet(){if(!(cli&&online&&subbed&&joined))return;try{cli.publish(ROOM+'/s',JSON.stringify({i:ID,n:riderName,ver:VERSION,x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2),h:+h.toFixed(3),p:+p.toFixed(3),r:+roll.toFixed(3),v:+v.toFixed(1),b:S.eq,c:MYC,on:!riding,px:+ox.toFixed(2),py:+oy.toFixed(2),pz:+oz.toFixed(2),ph:+oh.toFixed(3),fp:air?+airFlip.toFixed(3):0,fr:air?+airRoll.toFixed(3):0,fc:+frontSusp.comp.toFixed(3),rc:+rearSusp.comp.toFixed(3),hm:S.helmet}),{qos:0})}catch(e){console.error('MQTT publish failed:',e)}}
 setInterval(publishNet,150);
 addEventListener('beforeunload',save);document.addEventListener('visibilitychange',save);
 addEventListener('error',e=>{if(e.target&&e.target.tagName==='SCRIPT'&&/game\.js/.test(e.target.src||''))return;window.WheelieXLoading?.fail(e.message||'Game engine error')},true);
