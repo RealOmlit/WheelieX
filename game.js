@@ -786,7 +786,8 @@ wx.beginPath();wx.strokeStyle='rgba(255,255,255,.92)';wx.lineWidth=4;wx.moveTo(1
 wx.beginPath();wx.fillStyle=col;wx.arc(120,120,7,0,7);wx.fill()}
 /* ---------- main loop ---------- */
 function resize(){R.setPixelRatio(GFX[GFXP].dpr);if(composer)composer.setPixelRatio(R.getPixelRatio());R.setSize(innerWidth,innerHeight,false);if(composer)composer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;vo()}addEventListener('resize',resize);resize();
-try{loadChunks(0,0);}catch(e){console.error('loadChunks failed:',e)}let last=performance.now();const tv=new T.Vector3();
+ x=town.spawn.x;z=town.spawn.z;h=PI/2;
+try{loadChunks(x,z);}catch(e){console.error('loadChunks failed:',e)}y=gH(x,z);let last=performance.now();const tv=new T.Vector3();
 function loop(now){requestAnimationFrame(loop);const dt=settingsOpen?0:Math.min(.05,(now-last)/1000);last=now;tt+=dt;padCooldown=Math.max(0,padCooldown-dt);
 const k=c=>joined&&keys[c],bikeKey=c=>riding&&k(c),thr=bikeKey('KeyW')||bikeKey('ArrowUp')?1:0,br=bikeKey('KeyS')||bikeKey('ArrowDown')?1:0,st=((bikeKey('KeyD')||bikeKey('ArrowRight'))?1:0)-((bikeKey('KeyA')||bikeKey('ArrowLeft'))?1:0),pull=bikeKey('ShiftLeft')||bikeKey('ShiftRight')?1:0,stoppyMan=pull&&br&&v>2,burnout=thr&&br&&Math.abs(v)<1.2;
 const mountTier=Number(S.boostMount[S.eq]||0),boostTier=mountTier,hasBoost=boostTier>0,bo=bikeKey('KeyE')&&hasBoost;
