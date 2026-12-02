@@ -37,7 +37,7 @@ export function buildTown(scene){
  glow.push(windowM,lampM,glassM,storeGlass);
  const body=[0xf2e2c7,0xe8b4a0,0xb9d3e8,0xd9e8b9,0xe9d2e8,0xd7d7d7,0xf4e5a8].map(h=>M(h)),roofs=[0x7a3b2e,0x4a4f5c,0x8c3a2a,0x3f4a3a,0x5b3a1e].map(h=>M(h)),
   door=M(0x6b3f2a),brick=M(0x8c4a3a),trunk=M(0x5b3a1e),autumn=[0xd9531e,0xe8a317,0xc6402a,0xb8b02a,0x9a5a1e,0xe07b1a].map(h=>M(h,{flatShading:true})),
-  signalYel=M(0xf2b807,{roughness:.5}),redL=M(0xff2a2a,{emissive:0xff2a2a,emissiveIntensity:.8}),grnL=M(0x2aff6a,{emissive:0x2aff6a,emissiveIntensity:.5}),pole=M(0x4a4d55,{metalness:.5,roughness:.6}),band=M(0xaab4c0),tire=M(0x111111),chim=M(0x7b6a63),saw=M(0x6f6764);
+  signalYel=M(0xf2b807,{roughness:.5}),redL=M(0xff2a2a,{emissive:0xff2a2a,emissiveIntensity:.8}),grnL=M(0x2aff6a,{emissive:0x2aff6a,emissiveIntensity:.5}),pole=M(0x4a4d55,{metalness:.5,roughness:.6}),band=M(0xaab4c0),tire=M(0x111111),chim=M(0x7b6a63),chimCap=M(0x4d5358,{metalness:.35,roughness:.55}),saw=M(0x6f6764),trim=M(0xf1dfbd,{roughness:.7});
  /* ---- ground ---- */
  const gr=new T.Mesh(new T.PlaneGeometry(TOWN.w,TOWN.d).rotateX(-PI/2),M(0xffffff,{map:grassTex,roughness:1}));gr.position.y=.012;gr.receiveShadow=true;g.add(gr);
  /* ---- roads ---- */
@@ -69,6 +69,9 @@ export function buildTown(scene){
  /* ---- houses ---- */
  const house=(x,z,face,streetZ)=>{const w=9+rng()*4,d=9+rng()*3,h=4.4+rng()*1.6,bm=body[rng()*body.length|0],rm=roofs[rng()*roofs.length|0],fz=z+face*d/2;
   box(bm,w,h,d,x,h/2,z);gable(rm,d+1.4,2.8+rng(),w+1.4,x,h,z,PI/2);box(brick,.9,2.6,.9,x+w*.25,h+2,z);
+  box(trim,w+.8,.18,.18,x,h+.06,z+d/2);box(trim,w+.8,.18,.18,x,h+.06,z-d/2);
+  box(chimCap,1.1,.5,1.1,x-w*.28,h+3.3,z-d*.12);box(chim,.8,2.8,.8,x-w*.28,h+1.7,z-d*.12);
+  box(rm,4.4,.18,2.2,x-w*.18,h*.56,fz+face*.2);box(pole,.12,.7,.12,x-w*0.18-1.9,h*.28,fz+face*.85);box(pole,.12,.7,.12,x-w*0.18+1.9,h*.28,fz+face*.85);
   box(door,1.4,2.4,.16,x-w*.18,1.2,fz+face*.06);box(walk,2.4,.2,1.2,x-w*.18,.1,fz+face*.6);
   for(const wx of [.2,.38])box(windowM,1.5,1.3,.14,x+(wx-.5)*w+w*.18,2.5,fz+face*.05);
   box(windowM,.14,1.3,1.5,x+w/2+.05,2.5,z);box(windowM,.14,1.3,1.5,x-w/2-.05,2.5,z);box(windowM,1.5,1.3,.14,x,2.5,z-face*(d/2+.05));
@@ -80,6 +83,8 @@ export function buildTown(scene){
   for(let i=0;i<34;i++){box(white,.14,.02,42,LX-52+i*6.5,.11,LZ+2);box(white,.14,.02,42,LX-52+i*6.5,.11,LZ+21)}
   const sm=M(0xdadde4),roof=M(0x8d8a99,{roughness:.7}),sz=-84;
   box(sm,52,12,20,LX,6,sz);box(roof,56.8,.7,24.8,LX,12.6,sz);box(dkGlass,52.2,6,.2,LX,10.4,sz+10);
+  box(chimCap,7,1.2,6,LX-20,14.1,sz-4);box(pole,.4,2.8,.4,LX-20,13.5,sz-4);
+  box(pole,.25,1.8,.25,LX+18,13.8,sz-5);box(pole,.25,1.8,.25,LX+22,13.8,sz-5);
   box(storeGlass,46,7,.2,LX,4.4,sz+10);for(let i=-7;i<=7;i++)box(dkGlass,.36,7.2,.6,LX+i*4.6,4.4,sz+10);
   box(door,4.4,5.2,.5,LX+16.4,2.8,sz+10.25);box(lampM,14,2.2,.5,LX-12,10.4,sz+10.3);
   solid(LX,sz,52,20);
@@ -89,11 +94,11 @@ export function buildTown(scene){
   const sign=new T.Mesh(new T.PlaneGeometry(9,1.6),new T.MeshBasicMaterial({map:canvasTex(512,96,(x,w,h)=>{x.fillStyle='#14342a';x.fillRect(0,0,w,h);x.fillStyle='#ffd54a';x.font='bold 64px "Fredoka","Arial Rounded MT Bold",system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('MAPLE MART',w/2,h/2+4)})}));
   sign.position.set(LX-6,5.2,sz+5.46);g.add(sign)}
  /* ---- glass office tower (east of the intersection) ---- */
- {const X=120,Z=-90,w=56,d=52,h=68;box(glassM,w,h,d,X,h/2,Z);for(let y=3.4;y<h;y+=3.4)box(band,w+.4,.25,d+.4,X,y,Z);for(const sx of [-1,1])for(const sz of [-1,1])box(band,.6,h,.6,X+sx*w/2,h/2,Z+sz*d/2);box(M(0x8d95a1),w+1,.8,d+1,X,h+.4,Z);solid(X,Z,w,d);claim(X,Z,w+2,d+2,3)}
+ {const X=120,Z=-90,w=56,d=52,h=68;box(glassM,w,h,d,X,h/2,Z);for(let y=3.4;y<h;y+=3.4)box(band,w+.4,.25,d+.4,X,y,Z);for(const sx of [-1,1])for(const sz of [-1,1])box(band,.6,h,.6,X+sx*w/2,h/2,Z+sz*d/2);box(M(0x8d95a1),w+1,.8,d+1,X,h+.4,Z);box(chimCap,8,1.2,8,X-12,h+1,Z-8);box(pole,.5,4,.5,X-12,h+3,Z-8);for(let i=-2;i<=2;i++){box(storeGlass,6,4,.3,X+i*9.2,3.2,Z+d/2+.15);box(lampM,4.8,.12,.5,X+i*9.2,5.6,Z+d/2+.25)}solid(X,Z,w,d);claim(X,Z,w+2,d+2,3)}
  /* ---- civic building + factory with chimneys ---- */
- {const X=-116,Z=96;box(M(0xc9b79c),72,16,32,X,8,Z);box(M(0x4a4f5c),76,.8,36,X,16.8,Z);for(let i=-14;i<=14;i++)box(windowM,3.2,4,.28,X+i*4.6,9.2,Z-16.1);for(let i=-6;i<=6;i++)box(white,1.4,12,1.4,X+i*9.6,6,Z-17.6);solid(X,Z,76,32);claim(X,Z,78,34,3)}
+ {const X=-116,Z=96;box(M(0xc9b79c),72,16,32,X,8,Z);box(M(0x4a4f5c),76,.8,36,X,16.8,Z);for(let i=-14;i<=14;i++)box(windowM,3.2,4,.28,X+i*4.6,9.2,Z-16.1);for(let i=-6;i<=6;i++)box(white,1.4,12,1.4,X+i*9.6,6,Z-17.6);box(trim,28,.8,3,X,13.2,Z-17);for(let i=-3;i<=3;i++)box(brick,2.2,5.4,.8,X+i*4.7,2.7,Z-16.6);box(chimCap,5,1.2,5,X-25,18,Z+10);box(chim,3.8,3.4,3.8,X-25,16.7,Z+10);solid(X,Z,76,32);claim(X,Z,78,34,3)}
  {const X=204,Z=-236;box(M(0x8a7d78),72,24,44,X,12,Z);box(M(0x5b5350),76,.8,48,X,24.8,Z);for(let i=0;i<5;i++)gable(saw,14,4.8,44,X-28+i*14,25.6,Z,0);
-  for(const cx of [-16,4]){cyl(chim,3,52,X+4,26,Z+28);cyl(chim,3.2,2.4,X+4,52.8,Z+28)}solid(X,Z,76,48);claim(X,Z,78,50,3)}
+  for(const cx of [-16,4]){cyl(chim,3,52,X+cx,26,Z+28);cyl(chimCap,3.3,2.4,X+cx,53,Z+28)}box(trim,74,.45,.45,X,25,Z-22);for(let i=-3;i<=3;i++)box(windowM,5.2,3.2,.25,X+i*9.4,12,Z-22.15);solid(X,Z,76,48);claim(X,Z,78,50,3)}
  /* ---- autumn trees ---- */
  let placed=0;for(let tries=0;tries<700&&placed<140;tries++){const x=(rng()-.5)*262,z=(rng()-.5)*262;if(blocked(x,z,2.5))continue;
   const s=1.7+rng()*1.3,m=autumn[rng()*autumn.length|0];cyl(trunk,.28*s/1.5,2.4*s/1.5,x,1.2*s/1.5,z);blob(m,1.9*s/1.4,x,3.4*s/1.5+1,z,.85);blob(autumn[rng()*autumn.length|0],1.4*s/1.4,x+.5*s/2,4.6*s/1.5+1,z-.3,.9);

@@ -465,7 +465,17 @@ for(let z=-39;z<=39;z+=6){for(const sx of [-10.8,10.8])add(bx(.12,.025,.2,roadSt
 /* dirt trails running beside the highway */
 for(const side of [-1,1]){const N=16,pos=[],uv=[],idx=[];for(let i=0;i<=N;i++){const lz=-45+i*(S_/N),cx=trailX(oz+lz)*side;pos.push(cx-3.2,.02,lz,cx+3.2,.02,lz);uv.push(0,i/N*5,1,i/N*5);if(i<N){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3)}}const tg=new T.BufferGeometry();tg.setAttribute('position',new T.Float32BufferAttribute(pos,3));tg.setAttribute('uv',new T.Float32BufferAttribute(uv,2));tg.setIndex(idx);tg.computeVertexNormals();const tm=new T.Mesh(tg,dirtM);tm.receiveShadow=true;g.add(tm);c.dis.push(tg)}
 }
-for(let i=0;i<Math.round(9*GFX[GFXP].parts);i++){const[x,z]=rp(27),w=8+r()*8,d=8+r()*8,h=10+r()*38;if(Math.abs(Math.abs(x)-trailX(oz+z))<w/2+4.5||Math.abs(x)<13.5)continue;const m=new T.Mesh(bldGeo(w,h,d),BM[r()*5|0]);add(m,x,0,z,1);col(x,z,w,d);c.bld.push({x,z,w,d})}
+for(let i=0;i<Math.round(9*GFX[GFXP].parts);i++){const[x,z]=rp(27),w=8+r()*8,d=8+r()*8,h=10+r()*38;if(Math.abs(Math.abs(x)-trailX(oz+z))<w/2+4.5||Math.abs(x)<13.5)continue;const m=new T.Mesh(bldGeo(w,h,d),BM[r()*5|0]);add(m,x,0,z,1);
+ /* Rooftops, parapets, HVAC units and entrance details make every procedural building read as built architecture. */
+ add(bx(w+.8,.28,d+.8,trimM,x,h+.14,z),x,h+.14,z);
+ add(bx(w+.9,.55,.18,trimM,x,h+.48,z-d/2-.08),x,h+.48,z-d/2-.08);
+ add(bx(w+.9,.55,.18,trimM,x,h+.48,z+d/2+.08),x,h+.48,z+d/2+.08);
+ add(bx(.18,.55,d+.9,trimM,x-w/2-.08,h+.48,z),x-w/2-.08,h+.48,z);
+ add(bx(.18,.55,d+.9,trimM,x+w/2+.08,h+.48,z),x+w/2+.08,h+.48,z);
+ if(h>18){const uw=Math.min(w*.28,3.8),ud=Math.min(d*.32,3.2);add(bx(uw,1.5,ud,poleM,x-w*.18,h+1,z+d*.12),x-w*.18,h+1,z+d*.12);for(let j=-1;j<=1;j++)add(bx(.12,.45,ud*.82,trimM,x-w*.18+j*.8,h+1.78,z+d*.12),x-w*.18+j*.8,h+1.78,z+d*.12)}
+ add(bx(Math.min(w*.48,5),.12,.12,doorM,x,h*.18,z+d/2+.06),x,h*.18,z+d/2+.06);
+ add(bx(Math.min(w*.34,3.2),2.5,.15,doorM,x,h*0+.1+1.25,z+d/2+.12),x,1.25,z+d/2+.12);
+ col(x,z,w,d);c.bld.push({x,z,w,d})}
 if(b===2){for(let i=0;i<Math.round(8*GFX[GFXP].parts);i++){const[x,z]=rp(17);if(onTrail(x,oz+z))continue;const m=new T.Mesh(rkGeo,rkM),s=.8+r()*2;m.scale.set(s,s*.7,s);add(m,x,s*.3,z,1)}
 for(let i=0;i<Math.round(6*GFX[GFXP].parts);i++){const[x,z]=rp(17);if(onTrail(x,oz+z))continue;add(new T.Mesh(cacGeo,cacM),x,1.5,z,1)}}
 if(b===3){for(let i=0;i<Math.round(3*GFX[GFXP].parts);i++){const[x,z]=rp(22);if(onTrail(x,oz+z))continue;add(new T.Mesh(rkGeo,rkM),x,.7,z,1)}}
