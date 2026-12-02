@@ -219,8 +219,7 @@
 })();
 </script>
 
-<!-- defer: MQTT no longer blocks the page, and still runs before game.js -->
-<script defer src="https://unpkg.com/mqtt@5.3.4/dist/mqtt.min.js"></script>
+<!-- MQTT loads asynchronously inside the game and is retried from multiple CDNs. -->
 <script id="game-module" type="module" src="./game.js"></script>
 </body>
 </html>

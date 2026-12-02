@@ -549,11 +549,14 @@ function pop(t,col,dur=1450){const d=document.createElement('div');d.className='
 const ROOM='eridelife-ghpages-v1',ID=Math.random().toString(36).slice(2,9),rem=new Map();let cli=null,online=false,networkText='Enter a name to connect',subbed=false;
 /* TLS-only relays: a plain ws:// relay is blocked as mixed content on an HTTPS page. */
 const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt'];
-let brokerIdx=0,attemptAt=0,mqttLoading=false;
+let brokerIdx=0,attemptAt=0,mqttLoading=false,relaySwitchTimer=0;
+try{const savedBroker=localStorage.getItem('wheeliex-mqtt-relay');const savedIndex=savedBroker?BROKERS.indexOf(savedBroker):-1;if(savedIndex>=0)brokerIdx=savedIndex}catch(e){}
 const relayHost=u=>u.replace(/^wss?:\/\//,'').split(/[:/]/)[0];
 /* Riders only share a room on the same relay, and public relays can take 20s to hand out a session, so never rotate a working one. */
 let subscribeTimer=0;
 const clearSubscribeTimer=()=>{if(subscribeTimer){clearTimeout(subscribeTimer);subscribeTimer=0}};
+const clearRelaySwitchTimer=()=>{if(relaySwitchTimer){clearTimeout(relaySwitchTimer);relaySwitchTimer=0}};
+const rememberRelay=u=>{try{localStorage.setItem('wheeliex-mqtt-relay',u)}catch(e){}};
 const subRoom=c=>{
  if(subbed||cli!==c)return;
  subbed=true;networkText='Joining rider room…';
@@ -566,10 +569,10 @@ const subRoom=c=>{
   subbed=true;online=!!c.connected;
   networkText=online?'Connected to riders':'Reconnecting…';
   attemptAt=0;
-  if(online)publishNet();
+  if(online){rememberRelay(BROKERS[brokerIdx%BROKERS.length]);clearRelaySwitchTimer();publishNet()}
  })
 };
-const attemptRelay=()=>{if(!online){brokerIdx=(brokerIdx+1)%BROKERS.length;attemptAt=performance.now();connectOnline()}};
+const attemptRelay=()=>{if(online||relaySwitchTimer)return;relaySwitchTimer=setTimeout(()=>{relaySwitchTimer=0;if(online)return;brokerIdx=(brokerIdx+1)%BROKERS.length;attemptAt=performance.now();connectOnline()},350)};
 const MQTT_SRC=['https://cdn.jsdelivr.net/npm/mqtt@5.3.4/dist/mqtt.min.js','https://unpkg.com/mqtt@5.3.4/dist/mqtt.min.js','https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.3.4/mqtt.min.js'];
 const mqttWaiters=[];
 const flushMqtt=ok=>{mqttLoading=false;while(mqttWaiters.length)mqttWaiters.shift()(ok)};
@@ -585,7 +588,7 @@ clearSubscribeTimer();online=false;subbed=false;attemptAt=performance.now();
 try{const c=cli=mqtt.connect(url,{clientId:'ebl_'+ID,reconnectPeriod:3000,connectTimeout:30000,clean:true,keepalive:30,resubscribe:true});
 networkText='Connecting to '+relayHost(url)+'…';
 c.on('connect',()=>{if(cli!==c)return;c.ready=true;online=false;attemptAt=performance.now();networkText='Connected to relay · joining room…';subRoom(c)});
-c.on('reconnect',()=>{if(cli!==c)return;clearSubscribeTimer();online=false;subbed=false;networkText='Reconnecting…';subRoom(c)});
+c.on('reconnect',()=>{if(cli!==c)return;clearSubscribeTimer();online=false;subbed=false;networkText='Reconnecting…'});
 c.on('close',()=>{if(cli!==c)return;clearSubscribeTimer();online=false;subbed=false;networkText=c.ready?'Reconnecting…':'Connecting to '+relayHost(url)+'…'});
 c.on('offline',()=>{if(cli!==c)return;clearSubscribeTimer();online=false;subbed=false;networkText='Reconnecting…'});
 c.on('error',e=>{if(cli!==c)return;console.error('MQTT connection failed:',e&&e.message||e);networkText='Relay slow · still connecting…';if(!online&&performance.now()-attemptAt>8000)attemptRelay()});
@@ -604,7 +607,9 @@ if(riderName.length<2){nameInput.setCustomValidity('Enter at least 2 characters.
 nameInput.setCustomValidity('');joined=true;for(const key in keys)keys[key]=0;try{myTag=tag(riderName,'#c0f56a','v'+VERSION,'#a3e635');me.g.add(myTag);walkerTag=tag(riderName,'#c0f56a');walkerTag.position.y=2.15;walkerTag.scale.set(2,.5,1);walker.g.add(walkerTag);}catch(e){console.error('join tag failed:',e)}$('join-screen').classList.add('hidden');
 try{localStorage.setItem('wheeliex-name',riderName)}catch(e){}
 networkText='Connecting to riders…';$('net').textContent=networkText;connectOnline()});
-nameInput.addEventListener('input',()=>nameInput.setCustomValidity(''));addEventListener('online',()=>{if(joined&&!online)connectOnline()});
+nameInput.addEventListener('input',()=>nameInput.setCustomValidity(''));
+addEventListener('online',()=>{if(joined&&!online){networkText='Internet available · reconnecting riders…';connectOnline()}});
+addEventListener('offline',()=>{if(joined){online=false;subbed=false;networkText='Internet offline · playing solo';clearSubscribeTimer()}});
 /* ---------- police ---------- */
 function buildCop(){
 const g=new T.Group(),paint=mat(0xe8edf0,{roughness:.32,metalness:.45}),navy=mat(0x152334,{roughness:.42,metalness:.4}),glass=mat(0x203847,{roughness:.2,metalness:.55}),rubber=mat(0x101214,{roughness:.9,metalness:0}),chrome=mat(0x9ca8ae,{roughness:.25,metalness:.9});
