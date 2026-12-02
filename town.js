@@ -48,18 +48,13 @@ export function buildTown(scene){
  const roadMesh=(parent,w,len,lanes,x,z,alongX,y=.035)=>{const geo=new T.PlaneGeometry(w,len).rotateX(-PI/2);if(alongX)geo.rotateY(PI/2);const m=new T.Mesh(geo,new T.MeshStandardMaterial({map:roadTex(lanes,len),roughness:.92,metalness:0}));m.position.set(x,y,z);m.receiveShadow=true;parent.add(m);return m};
  /* connector from the highway shoulder (world x 15) to the town edge (x 180), always in the scene so it shows from the highway */
  roadMesh(scene,24,165,6,97.5,0,true);
- roadMesh(g,24,540,6,0,0,true);                         /* E-W boulevard */
- roadMesh(g,24,540,6,0,0,false,.034);                   /* N-S boulevard */
- const plain=new T.Mesh(new T.PlaneGeometry(24,24).rotateX(-PI/2),asphalt);plain.position.set(0,.036,0);plain.receiveShadow=true;g.add(plain);
+  /* Maple Hollow is roadless in its central village core: only the residential streets and highway connector remain. */
  for(const sz of [-170,170])for(const sx of [-1,1])roadMesh(g,10,243,2,sx*135,sz,true,.036);   /* residential streets, split at the boulevard */
- /* sidewalks, crosswalks */
+ /* sidewalks around the residential streets */
  for(const sx of [-1,1])for(const sz of [-1,1]){
   box(walk,246,.08,6,sx*147,.04,sz*27);box(walk,6,.08,246,sx*27,.04,sz*147);
   for(const s2 of [-170,170]){box(walk,246,.08,4,sx*147,.04,s2-14);box(walk,246,.08,4,sx*147,.04,s2+14)}}
- for(const s of [-1,1]){for(let i=-10.5;i<=10.5;i+=1.4){box(white,.7,.02,3.2,i,.047,s*17);box(white,3.2,.02,.7,s*17,.047,i)}}
- /* traffic lights on the four corners + street lamps */
- for(const sx of [-1,1])for(const sz of [-1,1]){const x0=sx*26,z0=sz*26;cyl(pole,.13,6,x0,3,z0);box(pole,.14,.14,10,x0,6,z0-sz*5);
-  for(const zz of [z0-sz*8.5,z0-sz*5]){box(signalYel,.4,1.15,.4,x0,5.2,zz);put(redL,U.ico,x0,5.55,zz+sz*.22,.11,.11,.11);put(lampM,U.ico,x0,5.2,zz+sz*.22,.11,.11,.11);put(grnL,U.ico,x0,4.85,zz+sz*.22,.11,.11,.11)}}
+ /* street lamps */
  const lamp=(x,z,dx,dz)=>{cyl(pole,.1,7,x,3.5,z);box(pole,Math.abs(dx)||.12,.1,Math.abs(dz)||.12,x+dx/2,7,z+dz/2);box(lampM,.5,.14,.3,x+dx,6.9,z+dz)};
  for(let x=-240;x<=240;x+=60){if(Math.abs(x)<40)continue;lamp(x,27,0,-2.4);lamp(x,-27,0,2.4)}
  for(let z=-240;z<=240;z+=60){if(Math.abs(z)<40)continue;lamp(27,z,-2.4,0);lamp(-27,z,2.4,0)}
